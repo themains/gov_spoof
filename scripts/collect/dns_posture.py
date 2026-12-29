@@ -281,13 +281,9 @@ def effective_policy(dmarc, domain):
     already does the walk and reports where it landed, so an inherited record is
     one whose `location` is not the domain queried.
 
-    33 domains in the 2026-08-08 sweep inherit a parent record, and four of them
-    -- governo.gov.ao, al.gov.mo, president.gov.mt, pr.gov -- sit under a parent
-    publishing a strict `p` with `sp=none`. Read off `p` they look defended.
-    Read the way mail is actually filtered, nothing blocks a forgery of them.
-
-    `p` is kept alongside this in the output, because "what the record says" and
-    "what a receiver does" are both worth being able to see.
+    A parent can publish a strict `p` with `sp=none`. Keep both policies
+    so the analysis can count these differences for each dated snapshot.
+    Neither field records what arrived in an inbox.
     """
     if not isinstance(dmarc, dict) or not dmarc.get("valid"):
         return None
@@ -461,7 +457,7 @@ def main():
         absence as lookup_failed -- which is exactly what the 2026-08-08
         snapshot deserves.
         """
-        for row in ([r] if isinstance(r, dict) else r):
+        for row in [r] if isinstance(r, dict) else r:
             row["dnssec_nameserver"] = served_by
             results.append(row)
 

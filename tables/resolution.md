@@ -13,11 +13,11 @@ Three passes. The first reads the Wikipedia infobox `website` field. The second,
 
 Every accept and every reject carries the page title that decided it in `data/institution_sites_review.csv`. Nothing is accepted automatically: a matching country code confirms the country and says nothing about the institution, which is how a first draft of this offered Guatemala's Ministry of Agriculture as its Council of Ministers.
 
-**The additions are worse defended than the frame they joined.**
+**Policy by source**
 
 | source | domains | unprotected |
 |---|---|---|
 | Wikidata `P856` | 493 | 54.2% |
 | resolved and hand-confirmed | 120 | 60.8% |
 
-An institution whose website nobody recorded is an institution with less administrative capacity, and it defends its mail worse. Every figure on this page is therefore a lower bound: the institutions still missing from the frame are, on this evidence, the weakest ones.
+The 4 domains in both sources count once, with the hand-confirmed group. We cannot infer the direction of selection bias from the measured domains alone.

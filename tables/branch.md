@@ -13,11 +13,11 @@ The country-fixed-effects contrast below is identified off the 176 countries wit
 
 Difference in unprotected share, percentage points (clustered SE in parentheses):
 
-| contrast | no country FE | country FE |
-|---|---|---|
-| Heads of state − Supreme courts | +9.2 (6.5) | +2.6 (9.2) |
-| Legislatures − Supreme courts | +11.9 (5.6) | +4.3 (8.2) |
-| Executives / governments − Supreme courts | +11.5 (6.4) | +6.1 (8.9) |
+| contrast | no country FE | country FE | Wikidata only, country FE |
+|---|---|---|---|
+| Heads of state − Supreme courts | +9.2 (6.5) | +2.6 (9.2) | +5.0 (10.4) |
+| Legislatures − Supreme courts | +11.9 (5.6) | +4.3 (8.2) | +3.9 (9.5) |
+| Executives / governments − Supreme courts | +11.5 (6.4) | +6.1 (8.9) | +10.7 (10.5) |
 
 
 Restricted to the 55 countries where all four branches were measured, so every branch is scored on the same countries:
