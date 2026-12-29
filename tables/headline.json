@@ -74,5 +74,11 @@
  "raw_legislature": "+11.9",
  "raw_se_executive": "6.4",
  "raw_se_head_of_state_office": "6.5",
- "raw_se_legislature": "5.6"
+ "raw_se_legislature": "5.6",
+ "wiki_fe_executive": "+10.7",
+ "wiki_fe_head_of_state_office": "+5.0",
+ "wiki_fe_legislature": "+3.9",
+ "wiki_fe_se_executive": "10.5",
+ "wiki_fe_se_head_of_state_office": "10.4",
+ "wiki_fe_se_legislature": "9.5"
 }

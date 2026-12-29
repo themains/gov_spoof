@@ -136,14 +136,19 @@ a country with only one branch is absorbed by its own fixed effect and tells the
 comparison nothing. Difference against supreme courts in percentage points,
 standard errors clustered by country:
 
-| contrast | no country FE | country FE |
-|---|---|---|
-| Heads of state | +9.2 (6.5) | +2.6 (9.2) |
-| Legislatures | +11.9 (5.6) | +4.3 (8.2) |
-| Executives | +11.5 (6.4) | +6.1 (8.9) |
+| contrast | no country FE | country FE | Wikidata only, country FE |
+|---|---|---|---|
+| Heads of state | +9.2 (6.5) | +2.6 (9.2) | +5.0 (10.4) |
+| Legislatures | +11.9 (5.6) | +4.3 (8.2) | +3.9 (9.5) |
+| Executives | +11.5 (6.4) | +6.1 (8.9) | +10.7 (10.5) |
 
-Every gap shrinks and none is distinguishable from zero. The same shows without
-a model, on the 55 countries where all four branches were measured: supreme
+The last column repeats the comparison within countries on the 493 domains
+assigned to Wikidata alone. Executives move the most, from +6.1 to +10.7
+points. Both estimates are imprecise.
+
+In the full sample every gap shrinks after adjustment and none is
+distinguishable from zero. On the 55 countries where all four branches
+were measured, the shares are supreme
 courts at 46.7%, legislatures 50.9%, heads of state 51.8%, executives 52.6%.
 Courts stay ahead, but the other three reorder — legislatures go from worst to
 second best — and the spread across all four halves, from 11.8 points to 5.9.

@@ -370,9 +370,14 @@ def main():
 
     d = m.copy()
     d["y"] = d.unprotected.astype(int)
-    fe = smf.ols('y ~ C(branch, Treatment("judiciary")) + C(cc3)', data=d).fit(
-        cov_type="cluster", cov_kwds={"groups": d.cc3}
-    )
+
+    def within(sample):
+        return smf.ols('y ~ C(branch, Treatment("judiciary")) + C(cc3)', data=sample).fit(
+            cov_type="cluster", cov_kwds={"groups": sample.cc3}
+        )
+
+    fe = within(d)
+    wiki_fe = within(d.loc[wiki.index])
     raw = smf.ols('y ~ C(branch, Treatment("judiciary"))', data=d).fit(
         cov_type="cluster", cov_kwds={"groups": d.cc3}
     )
@@ -385,11 +390,15 @@ def main():
     for b in ["head_of_state_office", "legislature", "executive"]:
         c0, s0 = contrast(raw, b)
         c1, s1 = contrast(fe, b)
+        c2, s2 = contrast(wiki_fe, b)
+        H[f"wiki_fe_{b}"] = f"{100 * c2:+.1f}"
+        H[f"wiki_fe_se_{b}"] = f"{100 * s2:.1f}"
         rows.append(
             {
                 "contrast": f"{BRANCH_LABEL[b]} − Supreme courts",
                 "no country FE": f"{100 * c0:+.1f} ({100 * s0:.1f})",
                 "country FE": f"{100 * c1:+.1f} ({100 * s1:.1f})",
+                "Wikidata only, country FE": f"{100 * c2:+.1f} ({100 * s2:.1f})",
             }
         )
         H[f"fe_{b}"] = f"{100 * c1:+.1f}"
@@ -419,7 +428,10 @@ def main():
         "with only one branch is absorbed by its own fixed effect and "
         "contributes nothing to it.\n" + "\n\nDifference in unprotected share, percentage points "
         "(clustered SE in parentheses):\n\n"
-        + md_table(pd.DataFrame(rows), ["contrast", "no country FE", "country FE"])
+        + md_table(
+            pd.DataFrame(rows),
+            ["contrast", "no country FE", "country FE", "Wikidata only, country FE"],
+        )
         + f"\n\nRestricted to the {sub.cc3.nunique()} countries where all four "
         "branches were measured, so every branch is scored on the same "
         "countries:\n\n"
