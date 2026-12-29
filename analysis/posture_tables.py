@@ -53,8 +53,7 @@ MEASURED = ("ok", "absent", "invalid")
 # response at all.
 NOT_THE_INSTITUTION = ("lost", "never_theirs", "parallel_body", "defunct_body")
 
-# Blocks a forgery at the receiver. `none` does not: it asks for reports and
-# tells the receiver to deliver the mail anyway.
+# Requested handling on failure. Actual delivery is unobserved.
 PROTECTED = ("quarantine", "reject")
 
 MANDATE_CC3 = ["USA", "GBR", "NLD", "NZL", "DNK"]
@@ -75,9 +74,8 @@ def status(row):
     Returns 'reject', 'quarantine', 'none', 'absent' or 'invalid'.
 
     Uses dmarc_effective_policy, not dmarc_policy, because those differ for the
-    domains that inherit a parent record with a weaker `sp` -- and what protects
-    a person reading their mail is what the receiver applies, not what the
-    record's own `p` tag says. Keeping this in a function rather than at each
+    domains that inherit a parent record with a weaker `sp`. Keeping the
+    definition in a function rather than repeating it at each
     call site is deliberate: the two were confused once already, and a single
     definition is the only thing that stops it happening twice.
     """
@@ -122,20 +120,21 @@ def main():
     drop = review[review.verdict.isin(NOT_THE_INSTITUTION)]
     post = post[~post.domain.isin(drop.domain)].copy()
 
-    # Where each domain came from. Everything below is computed twice, on the
-    # Wikidata-sourced domains alone and on the expanded frame, because the
-    # expansion is not a random top-up: resolution succeeds where a country is
-    # well documented, which is the same gradient as institutional capacity.
-    # Reporting only the expanded number would hide that; reporting only the
-    # original would throw away the finding that the additions are worse.
-    _frame = pd.read_csv(os.path.join(DATA, "institution_domains.csv"))
-    _src = _frame[_frame.domain.notna()].drop_duplicates("domain").set_index("domain")
-    post["domain_source"] = post.domain.map(_src.domain_source).fillna("wikidata_p856")
+    # Preserve the published attribution for shared domains regardless of row order.
+    frame = pd.read_csv(os.path.join(DATA, "institution_domains.csv")).dropna(subset=["domain"])
+    sources = frame.groupby("domain").domain_source.agg(set)
+    post["domain_source"] = [
+        "resolved" if "resolved" in sources[d] else "wikidata_p856" for d in post.domain
+    ]
 
     m = post[post.dmarc_status.isin(MEASURED)].copy()
     m["posture"] = m.apply(status, axis=1)
     m["unprotected"] = ~m.posture.isin(PROTECTED)
     n_measured = len(m)
+    H.update(
+        n_shared_sources=int((sources.loc[m.domain].map(len) > 1).sum()),
+        n_overrides=int((m.dmarc_policy.isin(PROTECTED) & (m.posture == "none")).sum()),
+    )
 
     excl = (
         post[~post.dmarc_status.isin(MEASURED)]
@@ -188,9 +187,9 @@ def main():
     # ---- 2. the headline -------------------------------------------------
     order = ["reject", "quarantine", "none", "absent", "invalid"]
     lab = {
-        "reject": "`p=reject` — blocks forged mail",
-        "quarantine": "`p=quarantine` — sends it to spam",
-        "none": "`p=none` — monitors, blocks nothing",
+        "reject": "`reject` — requests rejection",
+        "quarantine": "`quarantine` — requests quarantine",
+        "none": "`none` — requests neither",
         "absent": "no DMARC record at all",
         "invalid": "record published but malformed",
     }
@@ -217,17 +216,26 @@ def main():
     # institutions with many weakly-configured aliases. Collapse to the
     # institution, counting it unprotected only when NONE of its domains is
     # protected, and see whether the number moves.
-    inst = m.groupby("body_qid").unprotected.all()
-    H.update(n_institutions=len(inst), pct_unprotected_institution=f"{inst.mean():.1%}")
+    links = frame[["body_qid", "domain"]].merge(
+        m[["domain", "unprotected"]], on="domain", validate="many_to_one"
+    )
+    inst = links.groupby("body_qid").unprotected.all()
+    H.update(
+        n_institutions=len(inst),
+        n_without_enforcement=int(inst.sum()),
+        pct_unprotected_institution=f"{inst.mean():.1%}",
+    )
     write(
         "dmarc_policy.md",
         "DMARC policy",
-        f"Share of {n_measured} measured domains.\n\n"
+        f"Share of {n_measured} measured domains. "
+        f"{H['n_overrides']} have a strict parent policy but an effective policy of `none`.\n\n"
         + md_table(pol, ["DMARC policy", "domains", "share"])
         + f"\nUnprotected (`none`, absent or malformed): {n_unprot} of "
         f"{n_measured} = {m.unprotected.mean():.1%}\n"
         f"\nCollapsed to the institution, counting one unprotected only when "
-        f"no domain of it is protected: {int(inst.sum())} of {len(inst)} = "
+        f"none of its measured domains requests rejection or quarantine: "
+        f"{int(inst.sum())} of {len(inst)} = "
         f"{inst.mean():.1%}\n",
     )
 
@@ -296,7 +304,7 @@ def main():
         "matching country code confirms the country and says nothing about the "
         "institution, which is how a first draft of this offered Guatemala's Ministry "
         "of Agriculture as its Council of Ministers.\n\n"
-        "**The additions are worse defended than the frame they joined.**\n\n"
+        "**Policy by source**\n\n"
         + md_table(
             pd.DataFrame(
                 {
@@ -310,10 +318,9 @@ def main():
             ),
             ["source", "domains", "unprotected"],
         )
-        + "\nAn institution whose website nobody recorded is an institution with less "
-        "administrative capacity, and it defends its mail worse. Every figure on this "
-        "page is therefore a lower bound: the institutions still missing from the frame "
-        "are, on this evidence, the weakest ones.\n",
+        + f"\nThe {H['n_shared_sources']} domains in both sources count once, with the "
+        "hand-confirmed group. We cannot infer the direction of selection bias "
+        "from the measured domains alone.\n",
     )
 
     # ---- 3. branch, with and without holding the country fixed -----------
@@ -348,7 +355,7 @@ def main():
     # What the country-fixed-effects contrast is actually identified off. A
     # country contributing one branch is absorbed entirely by its own fixed
     # effect and tells the contrast nothing; a country with two or more is what
-    # carries it. This is NOT the 37 countries that happen to have all four
+    # carries it. This is NOT the set of countries that happen to have all four
     # measured -- that subset is only the model-free cross-check, and quoting it
     # alone makes the estimate look like it rests on a quarter of the data it
     # actually uses.
@@ -451,10 +458,6 @@ def main():
         .reset_index(name="domains")
     )
     n_hardfail = int((m.spf_qualifier == "fail").sum())
-    # The number that carries the argument: institutions that configured SPF
-    # strictly and still cannot stop a forgery of their From: address, because
-    # SPF authenticates the envelope sender and receivers do not align it to the
-    # header a person reads.
     n_spf_no_dmarc = int(((m.spf_qualifier == "fail") & m.unprotected).sum())
     H.update(n_spf_hardfail=n_hardfail, n_spf_hardfail_no_dmarc=n_spf_no_dmarc)
     write(
@@ -462,8 +465,7 @@ def main():
         "SPF",
         md_table(spf, ["SPF all-qualifier", "domains"])
         + f"\n{n_hardfail} domains publish a hard-fail (`-all`) policy.\n"
-        f"\nOf those, {n_spf_no_dmarc} have no effective DMARC policy: "
-        "strict SPF, and nothing stopping a forged `From:` address.\n",
+        f"\nOf those, {n_spf_no_dmarc} lack an enforcing DMARC policy.\n",
     )
 
     # ---- 6. mandates -----------------------------------------------------

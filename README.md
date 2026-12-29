@@ -1,64 +1,57 @@
 # Open House
 
-**Most of the world's national institutions can be impersonated by email.** Of
-613 domains measured across 224 jurisdictions — parliaments, presidencies,
-cabinets and supreme courts — 340 publish no DMARC policy that blocks a forged
-`From:` address. That is 55%.
+**Most measured domains request neither rejection nor quarantine under DMARC.**
+Of 613 domains measured across 224 jurisdictions — parliaments, presidencies,
+cabinets and supreme courts — 340 fall in that group. That is 55%. We measure
+published policy. We did not test whether a forged message reached an inbox.
 
 A house is what a legislature calls itself. *Open* is what its security posture
 usually turns out to be.
 
 | DMARC policy | share of 613 measured domains |
 |---|---|
-| `p=reject` — blocks forged mail | **22.5%** |
-| `p=quarantine` — sends it to spam | 22.0% |
-| `p=none` — monitors, blocks nothing | 19.1% |
+| `reject` — requests rejection | **22.5%** |
+| `quarantine` — requests quarantine | 22.0% |
+| `none` — requests neither | 19.1% |
 | no DMARC record at all | **33.9%** |
 | record published but malformed | 2.4% |
 
 Four things decide how much weight that table carries.
 
-The last row is its own category, not a rounding error. An institution
-publishing a broken record tried and failed, which is a different fact and a
-different remedy from never having tried. Three publish two conflicting DMARC
-records each — Belarus, El Salvador, Equatorial Guinea — which under RFC 7489
-means receivers ignore both. It looks strict and protects nothing.
+The last row is its own category. A malformed record and a missing one
+call for different remedies. Three domains published conflicting records,
+which the study treats as invalid.
 
-The policy is read the way a receiver applies it, not the way the record is
-written. 33 domains carry no record of their own and inherit the organizational
-domain's, where RFC 7489 hands control to the subdomain tag `sp`. Four sit under
-a parent publishing a strict `p` with `sp=none`: read off `p` they look
-defended, and nothing blocks a forgery of them.
+The table uses the policy for the domain measured. A domain can inherit a
+parent record with a separate subdomain policy (`sp`). In the August 20, 2026
+snapshot, 8 domains have a strict parent policy but an effective policy of
+`none`. Reading only the parent policy would miss them.
 
-The denominator is domains we could actually ask about. The sweep covers 647,
-every national institution Wikidata records with a website, and 34 are excluded:
+The denominator is domains we could actually ask about. The sweep covers 647
+domains, including hand-confirmed additions. We exclude 34 domains.
 17 no longer resolve at all, 9 sit behind unreachable nameservers, and 8 turned
 out not to be the institution's domain. Every result carries a status — `ok`,
 `absent`, `invalid`, `nxdomain` or `lookup_failed` — and anything unrecognized
 falls to `lookup_failed`, because conflating "publishes nothing" with "we could
 not ask" is the easiest way to manufacture a finding here, and an early version
 of this code did exactly that. The unreachable ones were re-checked through a
-second resolver and none changed, so those exclusions are stable rather than
-transient.
+second resolver and none changed, so we kept those exclusions for this snapshot.
 
-And the unit is the domain, while the claim is about institutions. An
-institution can publish several — the Folketing has four, one Faroese and one
-Greenlandic — so the share could in principle be carried by a few bodies with
-neglected aliases. It isn't: counting an institution unprotected only when
-*none* of its domains is protected gives 326 of 594, or 54.9%.
+An institution can list several domains, and several institutions can list
+the same domain. For the institution count we restore every link in the frame.
+Of 605 bodies with measured domains, 332 have no measured domain requesting
+rejection or quarantine, or 54.9%. We call this “unprotected” below.
 
-Beyond those four: every number here comes from a single sweep on one day. A
-nameserver that was slow that afternoon is recorded as we found it, nothing
+The policy figures come from a single sweep on one day. We recorded each
+nameserver as we found it. Nothing
 separates a lasting configuration from a momentary one, and repeat measurement
 is the obvious next step and has not been taken.
 
-## Neither SPF nor DNSSEC stops it
+## SPF and DNSSEC measure different things
 
-314 domains publish a hard-fail SPF policy, far more than publish enforcing
-DMARC. But SPF authenticates the envelope sender, and receivers do not align
-that against the `From:` address a person actually reads. **135 domains publish
-strict SPF and have no effective DMARC policy.** The work was done and the
-forgery still lands.
+314 domains publish a hard-fail SPF policy. SPF authenticates the envelope
+sender, which can differ from the address a reader sees. **135 of those
+domains lack an enforcing DMARC policy.**
 
 DNSSEC is enabled on 132 of the 613 zones we could test, about 22%. It is here
 because the same lookup returns it, not because it bears on spoofing: DNSSEC
@@ -76,11 +69,10 @@ comes back uniform in either direction is rejected outright: all unsigned was th
 original failure, and all signed would be a validating resolver telling the same
 kind of lie.
 
-## These are lower bounds
+## Where the domains came from
 
-Wikidata records no website for 172 live institutions in the frame, so they were
-never measured. We resolved what we could from Wikipedia and confirmed each one
-by fetching the page: 126 accepted, 29 rejected, 17 still unresolved. A further
+Wikidata records no website for 172 live institutions in the frame. Reviewing
+other sources gave us 126 accepted, 29 rejected, 17 still unresolved. A further
 40 entries cannot have a website to find — a crown shared between realms is a
 person, not an institution with a domain — and are recorded as such rather than
 counted as failures.
@@ -90,18 +82,10 @@ counted as failures.
 | Wikidata `P856` | 493 | 54.2% |
 | resolved and hand-confirmed | 120 | **60.8%** |
 
-The institutions nobody had recorded a website for are markedly worse defended
-than the ones already in the frame. The administrative capacity that keeps a
-public record current is the capacity that configures a DMARC policy, so the
-measurement is biased in a knowable direction. **Every figure on this page
-understates the problem**, and the 17 institutions still unresolved are, on this
-evidence, the weakest of all.
-
-That also means the frame cannot be expanded for free. Resolution succeeds where
-a country is well documented, so `domain_source` travels into the posture table
-and every result can be recomputed on the Wikidata-sourced domains alone. Doing
-that moves the branch gaps below by about a percentage point and leaves them
-inside their standard errors.
+Of the 126 accepted domains, 6 lacked a usable measurement.
+The 4 domains in both sources count once, with the hand-confirmed group.
+The observed share is higher there. The missing institutions could move the
+overall share either way. We cannot rank them from these data.
 
 ## Two institutions no longer own their domain
 
@@ -118,7 +102,7 @@ Whoever holds a lapsed institutional domain inherits everything still pointing
 at it: old links, old correspondence, printed citations, and the ability to send
 mail that is not a forgery at all, because they own the domain. The Algerian
 domain publishes a valid DMARC record, so until this check existed the table
-above counted it as a parliament that blocks forged mail.
+above counted it as a parliament with a valid record.
 
 Those 2 are excluded, with 2 Wikidata entries that were never institutional, 3
 bodies that no longer exist, and 1 parallel body — Venezuela's supreme tribunal
@@ -128,7 +112,7 @@ whatever someone typed and nothing validates it: it gave India's head of state
 an SEO blog article as an official website, and Pakistan's Supreme Court the
 homepage of a press-freedom NGO.
 
-## The branches differ across countries, not within them
+## Branch gaps shrink within countries
 
 | branch | domains | countries | unprotected |
 |---|---|---|---|
@@ -138,15 +122,15 @@ homepage of a press-freedom NGO.
 | Executives / governments | 143 | 136 | 58.0% |
 
 Courts look best defended, and legislatures worst with executives a few tenths
-behind them. That ordering does not survive the obvious control, because the
+behind them. That ordering changes when we compare branches within countries. The
 four branches are not measured in the same countries. Supreme courts appear in
-92 of them and legislatures in 204, since Wikidata records highest courts more
-thinly and does so for states that document themselves well. The column
+92 of them and legislatures in 204. The column
 compares different sets of countries, and a difference between branches is
 indistinguishable from a difference between the countries each branch is drawn
 from.
 
-Holding the country fixed separates them. The contrast is identified off the 176
+We compare branches within countries, assigning each domain to the branch and
+country recorded in the sweep. The contrast is identified off the 176
 countries with at least two branches measured, covering 565 of the 613 domains;
 a country with only one branch is absorbed by its own fixed effect and tells the
 comparison nothing. Difference against supreme courts in percentage points,
@@ -164,9 +148,8 @@ courts at 46.7%, legislatures 50.9%, heads of state 51.8%, executives 52.6%.
 Courts stay ahead, but the other three reorder — legislatures go from worst to
 second best — and the spread across all four halves, from 11.8 points to 5.9.
 
-So the branch gap is a fact about which countries each branch is observed in.
-This frame was built with four branches precisely to make the within-country
-comparison possible, and on this outcome it does not find one. All three gaps
+The estimates are consistent with country composition explaining part of the
+gap. They also leave room for sizable differences within countries. All three gaps
 still point the same way after the control; executives keep the largest, at +6.1
 points against a standard error of 8.9, which is a direction worth measuring
 again rather than a result.
@@ -183,31 +166,24 @@ are also among the richest and most technically capable states in the frame, and
 the countries that write mandates. A policy effect is a plausible reading here,
 not a demonstrated one.
 
-Compliance is uneven even among them, which is the firmer observation. The
-United States and the Netherlands enforce across every branch. Denmark mandates
-`p=reject` and its parliament sits at `quarantine`. New Zealand's
-`parliament.nz` publishes no DMARC record at all.
+Among the measured domains in the United States and the Netherlands, all
+request rejection. Other countries in the group show a mix of policies.
 
 ## Why it matters
 
-An institution whose domain can be spoofed is one where any citizen, journalist
-or member of staff can receive mail that appears to come from it and passes
-every check an ordinary mail client performs.
-
-That matters here more than for most organizations, because of how attacks on
-political targets begin. In the [European Repository of Cyber Incidents][eurepoc],
+The [European Repository of Cyber Incidents][eurepoc] gives some context.
+Its figures cover intrusions generally. Here is the breakdown
 among incidents with a coded initial-access technique:
 
 | how intrusions started | share |
 |---|---|
 | Phishing | 35.4% |
 | Exploiting a public-facing application | 34.8% |
-| Stolen credentials | 10.9% |
+| Valid accounts | 10.9% |
 
-Phishing and public-facing exploits are the two dominant entry routes and they
-are level, 179 incidents against 176. Both run more than three times the share
-attributable to leaked passwords, which is what most research on this topic
-measures. Spoofable domains are the cheap end of the first.
+Phishing and public-facing exploits are the two leading categories, 179
+incidents against 176. The phishing count does not tell us how many incidents
+involved a forged sender address.
 
 Read the coverage before the shares. EuRepoC codes an initial-access technique
 for 506 of 3,414 incidents, or 14.8%, and better-documented intrusions get
@@ -217,8 +193,6 @@ and among those few exploits lead phishing 5 to 3. The table describes intrusion
 in general. It does not describe intrusions into legislatures, and this project
 cannot yet tell you whether those differ.
 
-The fix is one DNS record. It costs nothing and requires no procurement.
-
 **Posture is not outcome.** This measures one surface. It does not show that any
 institution has been compromised, and a well-configured domain is not a safe
 one. Incident data is included here to test that link; the test has not been run.
@@ -227,8 +201,7 @@ one. Incident data is included here to test that link; the test has not been run
 
 - **Frame** — Wikidata: legislative body (`P194`), head-of-state office
   (`P1906`), executive (`P208`), highest court (`P209`), restricted to entities
-  with an ISO-3166 country code. A census of national institutions, not a
-  convenience sample of domains. It reaches 238 jurisdictions; the 224 above are
+  with an ISO-3166 country code. Coverage depends on the links in Wikidata and the subsequent review. It reaches 238 jurisdictions; the 224 above are
   those where at least one institutional domain could be measured.
 - **Known frame edges** — `gov.uk` serves three jurisdictions in the frame, and
   Heard Island resolves to the Supreme Court of the Australian Capital
@@ -245,9 +218,8 @@ one. Incident data is included here to test that link; the test has not been run
   is filed under. That is the same request a browser makes when a person visits
   the page, and it is the whole of it: **nothing here scans, enumerates paths,
   authenticates, or touches mail infrastructure.**
-- **Reproduce** — `make setup`, then the collectors in `scripts/collect/`.
-  `make check` regenerates every figure on this page from the frozen snapshot
-  and fails if the page cites one the tables do not produce.
+- **Reproduce** — `make setup`, then `make check` regenerates the tables from
+  the frozen snapshot and checks the headline figures against this page.
 
 ## Disclosure
 

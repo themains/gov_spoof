@@ -9,4 +9,4 @@
 
 314 domains publish a hard-fail (`-all`) policy.
 
-Of those, 135 have no effective DMARC policy: strict SPF, and nothing stopping a forged `From:` address.
+Of those, 135 lack an enforcing DMARC policy.
